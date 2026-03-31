@@ -1,0 +1,237 @@
+---
+import type { CollectionStats } from '../lib/opensea';
+
+interface Props {
+  stats: CollectionStats | null;
+  error?: string;
+}
+
+const { stats, error } = Astro.props;
+
+function fmt(n: number, decimals = 2) {
+  if (n === undefined || n === null) return '—';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return n.toFixed(decimals);
+}
+
+function pct(n: number) {
+  if (!n) return null;
+  return { val: `${n > 0 ? '+' : ''}${(n * 100).toFixed(2)}%`, dir: n >= 0 ? 'up' : 'down' };
+}
+---
+
+<section id="stats" class="stats-section">
+  <div class="container">
+
+    <div class="hero-banner">
+      <div class="hero-text">
+        <div class="collection-tag">ERC-721 // ETHEREUM // 19,427 SUPPLY</div>
+        <h1 class="hero-title">
+          <span class="glitch" data-text="MUTANT APE">MUTANT APE</span><br/>
+          <span class="hero-title-sub">YACHT CLUB</span>
+        </h1>
+        <p class="hero-desc">
+          Real-time on-chain analytics. Floor prices, volume, traits,
+          whale activity &amp; recent sales — all in one terminal.
+        </p>
+      </div>
+      <div class="hero-visual">
+        <div class="ape-frame">
+          <div class="ape-inner">
+            <img 
+              src="https://i.seadn.io/gae/lHexKRMpw-aoSyB1WdFBff5yfANLReFxHzt1DOj_sg7mS14yARpuvYcUtsyyx-Nkpk6WfpyoaV4z4ttqp_TGFD41VHJH_fTrHB_aR5Q?w=500&auto=format"
+              alt="MAYC Collection"
+              onerror="this.style.display='none'"
+            />
+            <div class="scanline-inner"></div>
+          </div>
+          <div class="ape-label">CONTRACT_0x60E4...A7C6</div>
+        </div>
+      </div>
+    </div>
+
+    {error && (
+      <div class="error-box" style="margin-bottom:24px">
+        ⚠ OpenSea API: {error}. Add your API key to .env — showing placeholder data.
+      </div>
+    )}
+
+    <!-- Primary stats grid -->
+    <div class="grid-4 fade-up fade-up-1">
+      <div class="card stat-card primary">
+        <div class="card-title"><span class="dot"></span>FLOOR PRICE</div>
+        <div class="stat-value">
+          <span class="eth-symbol">Ξ</span>
+          {stats ? (stats.floor_price ?? '—').toString() : '—'}
+        </div>
+        <div class="stat-label">Current floor · ETH</div>
+        {stats?.one_day_change != null && (() => {
+          const c = pct(stats.one_day_change);
+          return c ? <div class={`stat-change ${c.dir}`}>{c.val} 24h</div> : null;
+        })()}
+      </div>
+
+      <div class="card stat-card">
+        <div class="card-title"><span class="dot dot-red"></span>24H VOLUME</div>
+        <div class="stat-value">
+          <span class="eth-symbol">Ξ</span>
+          {stats ? fmt(stats.one_day_volume) : '—'}
+        </div>
+        <div class="stat-label">{stats ? stats.one_day_sales : '—'} sales today</div>
+      </div>
+
+      <div class="card stat-card">
+        <div class="card-title"><span class="dot dot-green"></span>7D VOLUME</div>
+        <div class="stat-value">
+          <span class="eth-symbol">Ξ</span>
+          {stats ? fmt(stats.seven_day_volume) : '—'}
+        </div>
+        <div class="stat-label">{stats ? stats.seven_day_sales : '—'} sales this week</div>
+        {stats?.seven_day_change != null && (() => {
+          const c = pct(stats.seven_day_change);
+          return c ? <div class={`stat-change ${c.dir}`}>{c.val} vs prev 7d</div> : null;
+        })()}
+      </div>
+
+      <div class="card stat-card">
+        <div class="card-title"><span class="dot dot-gold"></span>OWNERS</div>
+        <div class="stat-value">{stats ? fmt(stats.num_owners, 0) : '—'}</div>
+        <div class="stat-label">Unique holders</div>
+      </div>
+    </div>
+
+    <!-- Secondary stats row -->
+    <div class="grid-3 fade-up fade-up-2" style="margin-top:16px">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>30D VOLUME</div>
+        <div class="stat-value sm">
+          <span class="eth-symbol">Ξ</span>
+          {stats ? fmt(stats.thirty_day_volume) : '—'}
+        </div>
+        <div class="stat-label">{stats ? stats.thirty_day_sales : '—'} sales</div>
+        {stats?.thirty_day_change != null && (() => {
+          const c = pct(stats.thirty_day_change);
+          return c ? <div class={`stat-change ${c.dir}`}>{c.val} vs prev 30d</div> : null;
+        })()}
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot dot-red"></span>AVG PRICE (7D)</div>
+        <div class="stat-value sm">
+          <span class="eth-symbol">Ξ</span>
+          {stats ? fmt(stats.seven_day_average_price) : '—'}
+        </div>
+        <div class="stat-label">7-day average sale price</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="dot dot-gold"></span>MARKET CAP</div>
+        <div class="stat-value sm">
+          <span class="eth-symbol">Ξ</span>
+          {stats ? fmt(stats.market_cap) : '—'}
+        </div>
+        <div class="stat-label">Floor × total supply</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<style>
+  .stats-section { padding: 40px 0 0; }
+
+  /* Hero banner */
+  .hero-banner {
+    display: flex;
+    gap: 48px;
+    align-items: flex-start;
+    margin-bottom: 48px;
+  }
+  .hero-text { flex: 1; }
+  .collection-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+    opacity: 0.8;
+  }
+  .hero-title {
+    font-size: 80px;
+    line-height: 0.9;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+  .hero-title-sub {
+    font-size: 56px;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+  .hero-desc {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text-mute);
+    max-width: 480px;
+    line-height: 1.8;
+  }
+
+  .hero-visual { flex-shrink: 0; }
+  .ape-frame {
+    position: relative;
+    width: 240px;
+  }
+  .ape-inner {
+    width: 240px;
+    height: 240px;
+    border: 1px solid var(--border-2);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+    background: var(--bg-3);
+  }
+  .ape-inner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.8) contrast(1.1);
+  }
+  .scanline-inner {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(0,0,0,0.12) 3px,
+      rgba(0,0,0,0.12) 4px
+    );
+    pointer-events: none;
+  }
+  .ape-label {
+    margin-top: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-mute);
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+
+  /* Stat card overrides */
+  .stat-card { min-height: 120px; }
+  .stat-card.primary { border-color: rgba(0,229,255,0.25); }
+  .stat-card.primary::before { opacity: 0.8; }
+
+  .stat-value { font-size: 42px; }
+  .stat-value.sm { font-size: 32px; }
+
+  .dot-red  { background: var(--accent-2) !important; box-shadow: 0 0 8px var(--accent-2) !important; }
+  .dot-green { background: var(--accent-3) !important; box-shadow: 0 0 8px var(--accent-3) !important; }
+  .dot-gold  { background: var(--gold) !important;    box-shadow: 0 0 8px var(--gold) !important; }
+
+  @media (max-width: 900px) {
+    .hero-banner { flex-direction: column-reverse; }
+    .hero-title { font-size: 56px; }
+    .hero-visual { display: none; }
+  }
+</style>

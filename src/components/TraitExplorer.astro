@@ -1,0 +1,262 @@
+---
+import type { TraitStats } from '../lib/opensea';
+
+interface Props {
+  traits: TraitStats[];
+  error?: string;
+}
+
+const { traits, error } = Astro.props;
+
+// Sort trait categories: background, fur, clothes, eyes, mouth, hat first
+const PRIORITY = ['Background', 'Fur', 'Clothes', 'Eyes', 'Mouth', 'Hat'];
+const sorted = [...traits].sort((a, b) => {
+  const ai = PRIORITY.findIndex(p => a.trait_type.toLowerCase().includes(p.toLowerCase()));
+  const bi = PRIORITY.findIndex(p => b.trait_type.toLowerCase().includes(p.toLowerCase()));
+  if (ai === -1 && bi === -1) return a.trait_type.localeCompare(b.trait_type);
+  if (ai === -1) return 1;
+  if (bi === -1) return -1;
+  return ai - bi;
+});
+---
+
+<section id="traits" class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>TRAIT RARITY</h2>
+      <div class="line"></div>
+      <span class="badge badge-red">EXPLORER</span>
+    </div>
+
+    {error && <div class="error-box">{error}</div>}
+
+    {traits.length === 0 && !error && (
+      <div class="error-box" style="border-color:var(--border)">
+        Trait data unavailable — add your OpenSea API key to .env to unlock.
+      </div>
+    )}
+
+    {traits.length > 0 && (
+      <div class="traits-layout fade-up fade-up-3">
+        <!-- Category tabs -->
+        <div class="trait-sidebar">
+          {sorted.map((t, i) => (
+            <button
+              class={`trait-cat-btn ${i === 0 ? 'active' : ''}`}
+              data-target={`trait-${i}`}
+              onclick="selectTrait(this)"
+            >
+              <span class="cat-name">{t.trait_type}</span>
+              <span class="cat-count">{t.values.length}</span>
+            </button>
+          ))}
+        </div>
+
+        <!-- Values panel -->
+        <div class="trait-panel card">
+          {sorted.map((t, i) => (
+            <div
+              id={`trait-${i}`}
+              class={`trait-values ${i === 0 ? 'visible' : 'hidden'}`}
+            >
+              <div class="trait-panel-header">
+                <span class="panel-title">{t.trait_type}</span>
+                <span class="panel-sub">{t.values.length} variants</span>
+              </div>
+
+              <div class="trait-list">
+                {t.values.slice(0, 30).map(v => (
+                  <div class="trait-row">
+                    <div class="trait-top">
+                      <span class="trait-value-name">{v.value}</span>
+                      <span class="trait-pct">
+                        {v.rarity_percentage.toFixed(2)}%
+                      </span>
+                      <span class="trait-count">{v.count.toLocaleString()}</span>
+                    </div>
+                    <div class="progress-bar" style="margin-top:6px">
+                      <div
+                        class="progress-fill"
+                        style={`width: ${Math.min(v.rarity_percentage, 100)}%`}
+                      ></div>
+                    </div>
+                  </div>
+                ))}
+
+                {t.values.length > 30 && (
+                  <div class="trait-more">
+                    +{t.values.length - 30} more variants
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+</section>
+
+<script>
+  function selectTrait(btn: HTMLElement) {
+    // deactivate all buttons
+    document.querySelectorAll('.trait-cat-btn').forEach(b => b.classList.remove('active'));
+    // hide all panels
+    document.querySelectorAll('.trait-values').forEach(p => {
+      p.classList.add('hidden');
+      p.classList.remove('visible');
+    });
+    // activate clicked
+    btn.classList.add('active');
+    const target = btn.getAttribute('data-target');
+    const panel = document.getElementById(target!);
+    if (panel) {
+      panel.classList.remove('hidden');
+      panel.classList.add('visible');
+    }
+  }
+
+  // expose globally for onclick
+  (window as any).selectTrait = selectTrait;
+</script>
+
+<style>
+  .section { padding: 60px 0; }
+
+  .traits-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  /* Sidebar */
+  .trait-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 8px;
+    border-radius: 2px;
+    position: sticky;
+    top: 72px;
+  }
+
+  .trait-cat-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: none;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background 0.15s;
+    width: 100%;
+  }
+  .trait-cat-btn:hover { background: var(--surface-2); }
+  .trait-cat-btn.active {
+    background: rgba(0,229,255,0.08);
+    border-left: 2px solid var(--accent);
+  }
+
+  .cat-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+  }
+  .trait-cat-btn.active .cat-name { color: var(--accent); }
+
+  .cat-count {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+    background: var(--bg-3);
+    padding: 1px 6px;
+    border-radius: 2px;
+  }
+
+  /* Values panel */
+  .trait-panel { padding: 0; overflow: hidden; }
+
+  .trait-panel-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .panel-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    color: var(--text);
+    letter-spacing: 0.05em;
+  }
+  .panel-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  .trait-values.hidden { display: none; }
+  .trait-values.visible { display: block; }
+
+  .trait-list {
+    padding: 12px 20px 20px;
+    max-height: 560px;
+    overflow-y: auto;
+  }
+
+  .trait-row {
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(30,45,64,0.4);
+  }
+  .trait-row:last-child { border-bottom: none; }
+
+  .trait-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .trait-value-name {
+    flex: 1;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .trait-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    color: var(--accent);
+    min-width: 60px;
+    text-align: right;
+  }
+  .trait-count {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+    min-width: 50px;
+    text-align: right;
+  }
+
+  .trait-more {
+    padding: 12px 0;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+    text-align: center;
+    border-top: 1px dashed var(--border);
+    margin-top: 8px;
+  }
+
+  @media (max-width: 768px) {
+    .traits-layout { grid-template-columns: 1fr; }
+    .trait-sidebar { position: static; flex-direction: row; flex-wrap: wrap; }
+  }
+</style>

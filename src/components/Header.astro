@@ -1,0 +1,148 @@
+---
+---
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo-block">
+        <div class="logo-icon">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M24 4L4 16V32L24 44L44 32V16L24 4Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <path d="M24 4L4 16L24 28L44 16L24 4Z" fill="rgba(0,229,255,0.08)" stroke="currentColor" stroke-width="0.5"/>
+            <path d="M4 16V32L24 44V28L4 16Z" fill="rgba(0,229,255,0.04)"/>
+            <path d="M44 16V32L24 44V28L44 16Z" fill="rgba(0,229,255,0.06)"/>
+            <circle cx="24" cy="24" r="4" fill="var(--accent)" opacity="0.8"/>
+            <line x1="24" y1="4" x2="24" y2="44" stroke="var(--accent)" stroke-width="0.5" opacity="0.3"/>
+            <line x1="4" y1="16" x2="44" y2="32" stroke="var(--accent)" stroke-width="0.5" opacity="0.3"/>
+            <line x1="4" y1="32" x2="44" y2="16" stroke="var(--accent)" stroke-width="0.5" opacity="0.3"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-main glitch" data-text="MAYC_STATS">MAYC_STATS</span>
+          <span class="logo-sub">MUTANT APE YACHT CLUB // ANALYTICS</span>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <a href="#stats">FLOOR</a>
+        <a href="#sales">SALES</a>
+        <a href="#traits">TRAITS</a>
+        <a href="#holders">HOLDERS</a>
+        <a 
+          href="https://opensea.io/collection/mutant-ape-yacht-club" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          class="nav-external"
+        >
+          OPENSEA ↗
+        </a>
+      </nav>
+
+      <div class="header-status">
+        <span class="status-dot"></span>
+        <span class="status-label">LIVE</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(8, 10, 12, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    padding: 14px 0;
+  }
+
+  .logo-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    color: var(--accent);
+  }
+
+  .logo-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .logo-main {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.12em;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .logo-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-mute);
+    letter-spacing: 0.15em;
+    margin-top: 2px;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 24px;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .nav-links a {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.1em;
+    color: var(--text-mute);
+    transition: color 0.2s;
+    text-decoration: none;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .nav-external {
+    color: var(--accent) !important;
+  }
+
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--accent-3);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent-3);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .status-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent-3);
+    letter-spacing: 0.2em;
+  }
+
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .logo-sub { display: none; }
+  }
+</style>

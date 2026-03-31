@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import StatsHero from '../components/StatsHero.astro';
+import SalesFeed from '../components/SalesFeed.astro';
+import TraitExplorer from '../components/TraitExplorer.astro';
+import HoldersLeaderboard from '../components/HoldersLeaderboard.astro';
+import {
+  getCollectionStats,
+  getRecentSales,
+  getTraitStats,
+  getTopHolders,
+  type CollectionStats,
+  type SaleEvent,
+  type TraitStats,
+  type TopHolder
+} from '../lib/opensea';
+
+// Fetch all data in parallel, capture errors per section
+let stats: CollectionStats | null = null;
+let statsError: string | undefined;
+
+let sales: SaleEvent[] = [];
+let salesError: string | undefined;
+
+let traits: TraitStats[] = [];
+let traitsError: string | undefined;
+
+let holders: TopHolder[] = [];
+let holdersError: string | undefined;
+
+const hasApiKey = import.meta.env.OPENSEA_API_KEY && import.meta.env.OPENSEA_API_KEY !== 'your_opensea_api_key_here';
+
+await Promise.all([
+  getCollectionStats()
+    .then((d) => {
+      stats = d;
+    })
+    .catch((e) => {
+      statsError = String(e.message ?? e);
+    }),
+
+  getRecentSales(20)
+    .then((d) => {
+      sales = d;
+    })
+    .catch((e) => {
+      salesError = String(e.message ?? e);
+    }),
+
+  getTraitStats()
+    .then((d) => {
+      traits = d;
+    })
+    .catch((e) => {
+      traitsError = String(e.message ?? e);
+    }),
+
+  getTopHolders(20)
+    .then((d) => {
+      holders = d;
+    })
+    .catch((e) => {
+      holdersError = String(e.message ?? e);
+    })
+]);
+---
+
+<Base>
+  <Header />
+
+  <main>
+    {
+      !hasApiKey && (
+        <div class="api-key-banner">
+          <div class="container">
+            <div class="api-banner-inner">
+              <span class="api-banner-icon">⚡</span>
+              <span class="api-banner-text">
+                <strong>API key required:</strong> Copy <code>.env.example</code> to <code>.env</code> and add your
+                OpenSea API key to enable live data. Get one at{' '}
+                <a href="https://docs.opensea.io/reference/api-keys" target="_blank" rel="noopener">
+                  docs.opensea.io
+                </a>
+              </span>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    <StatsHero stats={stats} error={statsError} />
+    <SalesFeed sales={sales} error={salesError} />
+    <TraitExplorer traits={traits} error={traitsError} />
+    <HoldersLeaderboard holders={holders} error={holdersError} />
+  </main>
+</Base>
+
+<style>
+  .api-key-banner {
+    background: rgba(255, 209, 102, 0.06);
+    border-bottom: 1px solid rgba(255, 209, 102, 0.2);
+    padding: 10px 0;
+  }
+  .api-banner-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .api-banner-icon {
+    font-size: 16px;
+  }
+  .api-banner-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--gold);
+  }
+  .api-banner-text strong {
+    color: var(--gold);
+  }
+  .api-banner-text code {
+    background: var(--bg-3);
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-size: 12px;
+    border: 1px solid var(--border-2);
+  }
+  .api-banner-text a {
+    color: var(--accent);
+  }
+
+  main {
+    padding-bottom: 60px;
+  }
+</style>

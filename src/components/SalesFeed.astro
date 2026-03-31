@@ -1,0 +1,187 @@
+---
+import type { SaleEvent } from '../lib/opensea';
+import { formatEth, shortenAddress } from '../lib/opensea';
+
+interface Props {
+  sales: SaleEvent[];
+  error?: string;
+}
+
+const { sales, error } = Astro.props;
+
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+---
+
+<section id="sales" class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>RECENT SALES</h2>
+      <div class="line"></div>
+      <span class="badge badge-cyan">LIVE FEED</span>
+    </div>
+
+    {error && <div class="error-box">{error}</div>}
+
+    {!error && sales.length === 0 && (
+      <div class="error-box" style="border-color:var(--border)">
+        No recent sales found — check your API key or try again later.
+      </div>
+    )}
+
+    {sales.length > 0 && (
+      <div class="sales-table-wrap card fade-up fade-up-2">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>NFT</th>
+              <th>TOKEN ID</th>
+              <th>PRICE</th>
+              <th>SELLER</th>
+              <th>BUYER</th>
+              <th>WHEN</th>
+              <th>TX</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sales.map((sale, i) => {
+              const ethVal = sale.payment?.quantity
+                ? formatEth(sale.payment.quantity, sale.payment.decimals ?? 18)
+                : '—';
+              return (
+                <tr>
+                  <td><span class="row-num">{i + 1}</span></td>
+                  <td>
+                    {sale.nft?.display_image_url ? (
+                      <img
+                        src={sale.nft.display_image_url}
+                        alt={sale.nft.name ?? `#${sale.nft.identifier}`}
+                        class="nft-thumb"
+                        loading="lazy"
+                        onerror="this.style.opacity='0'"
+                      />
+                    ) : (
+                      <div class="nft-thumb placeholder-thumb"></div>
+                    )}
+                  </td>
+                  <td>
+                    <a
+                      href={`https://opensea.io/assets/ethereum/0x60e4d786628fea6478f785a6d7e704777c86a7c6/${sale.nft?.identifier}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="token-link"
+                    >
+                      #{sale.nft?.identifier ?? '???'}
+                    </a>
+                  </td>
+                  <td class="price-cell">
+                    <span class="eth-symbol">Ξ</span> {ethVal}
+                  </td>
+                  <td>
+                    {sale.seller ? (
+                      <a
+                        href={`https://opensea.io/${sale.seller}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="hex-addr"
+                      >
+                        {shortenAddress(sale.seller)}
+                      </a>
+                    ) : <span class="text-mute">—</span>}
+                  </td>
+                  <td>
+                    {sale.buyer ? (
+                      <a
+                        href={`https://opensea.io/${sale.buyer}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="hex-addr"
+                      >
+                        {shortenAddress(sale.buyer)}
+                      </a>
+                    ) : <span class="text-mute">—</span>}
+                  </td>
+                  <td class="time-cell">{sale.closing_date ? timeAgo(sale.closing_date) : '—'}</td>
+                  <td>
+                    {sale.transaction ? (
+                      <a
+                        href={`https://etherscan.io/tx/${sale.transaction}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="tx-link"
+                        title={sale.transaction}
+                      >
+                        ↗
+                      </a>
+                    ) : '—'}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .section { padding: 60px 0; }
+
+  .sales-table-wrap {
+    padding: 0;
+    overflow-x: auto;
+  }
+
+  .sales-table-wrap table {
+    min-width: 700px;
+  }
+
+  .row-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  .token-link {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    color: var(--text);
+    letter-spacing: 0.05em;
+  }
+  .token-link:hover { color: var(--accent); text-decoration: none; }
+
+  .price-cell {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .time-cell {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+    white-space: nowrap;
+  }
+
+  .tx-link {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    font-size: 16px;
+  }
+  .tx-link:hover { text-decoration: none; color: var(--accent-3); }
+
+  .placeholder-thumb {
+    background: var(--bg-3);
+    border: 1px dashed var(--border);
+  }
+</style>

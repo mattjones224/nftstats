@@ -1,0 +1,275 @@
+---
+import type { TopHolder } from '../lib/opensea';
+import { shortenAddress } from '../lib/opensea';
+
+interface Props {
+  holders: TopHolder[];
+  totalSupply?: number;
+  error?: string;
+}
+
+const { holders, totalSupply = 19427, error } = Astro.props;
+
+function rankClass(i: number) {
+  if (i === 0) return 'gold';
+  if (i === 1) return 'silver';
+  if (i === 2) return 'bronze';
+  return '';
+}
+
+const maxCount = holders[0]?.nft_count ?? 1;
+---
+
+<section id="holders" class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>TOP HOLDERS</h2>
+      <div class="line"></div>
+      <span class="badge badge-gold">WHALE WATCH</span>
+    </div>
+
+    {error && <div class="error-box">{error}</div>}
+
+    {holders.length === 0 && !error && (
+      <div class="error-box" style="border-color:var(--border)">
+        Holder data unavailable — check your OpenSea API key.
+      </div>
+    )}
+
+    {holders.length > 0 && (
+      <div class="holders-wrap fade-up fade-up-4">
+        <!-- Leaderboard -->
+        <div class="card holders-card">
+          <div class="card-title"><span class="dot dot-gold"></span>LEADERBOARD // TOP {holders.length}</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:48px">RANK</th>
+                <th>ADDRESS</th>
+                <th>HELD</th>
+                <th style="width:160px">SHARE %</th>
+                <th style="min-width:200px">CONCENTRATION</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {holders.map((h, i) => {
+                const share = (h.nft_count / totalSupply) * 100;
+                const barWidth = (h.nft_count / maxCount) * 100;
+                return (
+                  <tr>
+                    <td>
+                      <span class={`rank ${rankClass(i)}`}>{i + 1}</span>
+                    </td>
+                    <td>
+                      <a
+                        href={`https://opensea.io/${h.address}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="hex-addr"
+                      >
+                        {shortenAddress(h.address)}
+                      </a>
+                    </td>
+                    <td>
+                      <span class="held-count">{h.nft_count.toLocaleString()}</span>
+                      <span class="held-unit"> apes</span>
+                    </td>
+                    <td>
+                      <span class={`share-pct ${share > 1 ? 'whale' : ''}`}>
+                        {share.toFixed(3)}%
+                      </span>
+                    </td>
+                    <td>
+                      <div class="progress-bar" style="height:6px">
+                        <div
+                          class={`progress-fill ${i === 0 ? 'gold-fill' : ''}`}
+                          style={`width: ${barWidth}%`}
+                        ></div>
+                      </div>
+                    </td>
+                    <td>
+                      <a
+                        href={`https://opensea.io/${h.address}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="view-link"
+                      >
+                        VIEW ↗
+                      </a>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Summary panel -->
+        <div class="holders-summary">
+          <div class="card summary-card">
+            <div class="card-title"><span class="dot dot-gold"></span>CONCENTRATION</div>
+            {(() => {
+              const top10 = holders.slice(0, 10).reduce((s, h) => s + h.nft_count, 0);
+              const top20 = holders.reduce((s, h) => s + h.nft_count, 0);
+              return (
+                <div class="summary-stats">
+                  <div class="sum-row">
+                    <span class="sum-label">Top 10 holders</span>
+                    <span class="sum-val">{((top10/totalSupply)*100).toFixed(2)}%</span>
+                  </div>
+                  <div class="sum-row">
+                    <span class="sum-label">Top {holders.length} holders</span>
+                    <span class="sum-val">{((top20/totalSupply)*100).toFixed(2)}%</span>
+                  </div>
+                  <div class="sum-row">
+                    <span class="sum-label">Largest wallet</span>
+                    <span class="sum-val whale">{holders[0]?.nft_count ?? '—'} apes</span>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          <div class="card summary-card" style="margin-top:16px">
+            <div class="card-title"><span class="dot"></span>SUPPLY BREAKDOWN</div>
+            <div class="supply-bar-wrap">
+              {holders.slice(0, 5).map((h, i) => {
+                const pct = (h.nft_count / totalSupply) * 100;
+                return (
+                  <div class="supply-segment" style={`width:${pct}%`} title={`${shortenAddress(h.address)}: ${h.nft_count}`}></div>
+                );
+              })}
+              <div class="supply-rest" style={`width:${100 - (holders.slice(0,5).reduce((s,h)=>s+(h.nft_count/totalSupply)*100,0))}%`}></div>
+            </div>
+            <div class="supply-legend">
+              <span class="leg-dot leg-top"></span><span class="leg-text">Top 5 wallets</span>
+              <span class="leg-dot leg-rest"></span><span class="leg-text">Rest of supply</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .section { padding: 60px 0; }
+
+  .holders-wrap {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .holders-card { padding: 0; overflow: hidden; }
+  .holders-card .card-title { padding: 16px 20px; margin: 0; border-bottom: 1px solid var(--border); }
+  .holders-card table { padding: 0; }
+  .holders-card th { padding-left: 20px; }
+  .holders-card td { padding-left: 20px; }
+
+  .held-count {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--text);
+  }
+  .held-unit {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  .share-pct {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  .share-pct.whale { color: var(--gold); }
+
+  .gold-fill {
+    background: linear-gradient(90deg, var(--gold), #ffa040) !important;
+    box-shadow: 0 0 8px rgba(255,209,102,0.4);
+  }
+
+  .view-link {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+    transition: color 0.2s;
+  }
+  .view-link:hover { color: var(--accent); text-decoration: none; }
+
+  /* Summary */
+  .summary-card { }
+  .sum-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(30,45,64,0.4);
+  }
+  .sum-row:last-child { border: none; }
+  .sum-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--text-mute);
+  }
+  .sum-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--accent);
+  }
+  .sum-val.whale { color: var(--gold); }
+
+  /* Supply bar */
+  .supply-bar-wrap {
+    height: 24px;
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+    margin: 16px 0 10px;
+    background: var(--bg-3);
+  }
+  .supply-segment {
+    height: 100%;
+    background: var(--accent);
+    opacity: 0.7;
+    transition: opacity 0.2s;
+    border-right: 1px solid var(--bg);
+  }
+  .supply-segment:nth-child(2) { opacity: 0.55; }
+  .supply-segment:nth-child(3) { opacity: 0.4; }
+  .supply-segment:nth-child(4) { opacity: 0.3; }
+  .supply-segment:nth-child(5) { opacity: 0.2; }
+  .supply-rest { height: 100%; background: var(--border); }
+
+  .supply-legend {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .leg-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .leg-top  { background: var(--accent); }
+  .leg-rest { background: var(--border); }
+  .leg-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  .dot-gold { background: var(--gold) !important; box-shadow: 0 0 8px var(--gold) !important; }
+
+  @media (max-width: 1024px) {
+    .holders-wrap { grid-template-columns: 1fr; }
+    .holders-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .holders-summary .card:last-child { margin-top: 0 !important; }
+  }
+  @media (max-width: 640px) {
+    .holders-summary { grid-template-columns: 1fr; }
+  }
+</style>
